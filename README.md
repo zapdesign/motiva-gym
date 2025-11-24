@@ -1,50 +1,172 @@
-# Welcome to your Expo app 👋
+# 💪 MotivaGym
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+> **100% offline workout tracker que separa motivação de execução**
 
-## Get started
+Um app iOS feito para quem quer acompanhar evolução real na academia, sem distrações de redes sociais ou gamificação forçada.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## 🎯 O Problema
 
-2. Start the app
+Apps de treino tradicionais misturam tudo: motivação, treino, rede social, conquistas...
 
-   ```bash
-   npx expo start
-   ```
+**MotivaGym** faz diferente:
+- ✅ Você pode estar motivado mas não treinar
+- ✅ Você pode treinar mesmo desmotivado
+- ✅ Motivação e treino são **rastreados separadamente**
 
-In the output, you'll find options to open the app in a
+---
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## ⚡ Features
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### Motivação Independente
+- Registre humor, disposição e motivação (0-5)
+- Veja tendências ao longo do mês
+- Compare motivação vs dias de treino
 
-## Get a fresh project
+### Treinos Personalizados
+- Crie templates de treino do seu jeito
+- Adicione seus exercícios favoritos
+- Reordene como quiser
 
-When you're ready, run:
+### Execução Prática na Academia
+**Dois modos:**
+- **🚀 Sequencial**: Swipe entre exercícios (ideal para seguir ordem)
+- **📋 Lista**: Escolha a ordem livre (flexibilidade total)
 
-```bash
-npm run reset-project
+### Progressão Automática
+- Rastreamento de peso, reps e séries
+- Gráficos de evolução por exercício
+- PRs destacados automaticamente
+- Volume total calculado
+
+### 100% Offline
+- Tudo roda localmente com SQLite
+- Sem servidor, sem cadastro, sem login
+- Seus dados ficam **só no seu celular**
+
+---
+
+## 🛠️ Tech Stack
+
+- **React Native** + **Expo**
+- **Expo Router** (file-based navigation)
+- **Expo SQLite** (banco local)
+- **Expo Notifications** (lembretes locais)
+- **Victory Native** / **React Native Chart Kit** (gráficos)
+
+---
+
+## 🧠 Arquitetura
+
+```
+Motivação → Separada do treino
+    ↓
+Templates → Treinos personalizados
+    ↓
+Execução → Na academia (sequencial ou lista)
+    ↓
+Histórico → Gráficos e PRs
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+**Banco de dados:**
+- `motivation_logs` → Registro diário de motivação
+- `exercises` → Exercícios personalizados
+- `workout_templates` → Templates de treino
+- `workout_sessions` → Sessões executadas
+- `exercise_executions` → Peso/reps/séries por exercício
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🚀 Como Rodar
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+# Clone o projeto
+git clone https://github.com/seu-usuario/MotivaGym.git
 
-## Join the community
+# Entre na pasta
+cd MotivaGym
 
-Join our community of developers creating universal apps.
+# Instale dependências
+npm install
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+# Rode o app
+npx expo start
+```
+
+---
+
+## 📱 Telas Principais
+
+### Home
+- Registro de motivação do dia
+- Botões: "Iniciar Treino" ou "Já Treinei Hoje"
+
+### Execução
+- **Modo Sequencial**: Slide entre exercícios com swipe
+- **Modo Lista**: Veja todos os exercícios e marque conforme faz
+
+### Análise
+- Gráficos de evolução por exercício
+- Histórico completo com calendário
+- PRs destacados
+
+---
+
+## 🎨 Design Philosophy
+
+- **Botões grandes** → Fácil usar na academia
+- **Alto contraste** → Visível sob qualquer luz
+- **Poucos cliques** → Rápido entre séries
+- **Modo escuro** → Economia de bateria
+
+---
+
+## 🧪 Status do Projeto
+
+🚧 **Em desenvolvimento ativo**
+
+- [x] Modelagem do banco de dados
+- [x] Documentação completa
+- [ ] Setup inicial do Expo
+- [ ] Implementação das telas core
+- [ ] Sistema de gráficos
+- [ ] Notificações locais
+
+---
+
+## 💭 Vibecoding com IA
+
+Este projeto foi desenvolvido através de **vibecoding** — usando IA (Claude Code) para acelerar drasticamente o processo de desenvolvimento, desde a idealização até a implementação.
+
+**Como a IA acelerou o desenvolvimento:**
+- 🤖 **Modelagem do banco** → Estrutura completa do SQLite em minutos
+- 📋 **Planejamento de features** → Escopo detalhado gerado colaborativamente
+- 🎯 **Arquitetura** → Decisões técnicas validadas e otimizadas
+- 📝 **Documentação** → CLAUDE.md completo com todos os fluxos e telas
+- ⚡ **Velocidade** → Da ideia à estrutura completa em horas, não semanas
+
+**Princípios aplicados:**
+- 🎯 Resolver um problema real (motivação ≠ treino)
+- ⚡ Simplicidade técnica (SQLite local, sem backend)
+- 🚀 Foco na experiência de uso (academia first)
+- 🎨 Design intencional (legibilidade e rapidez)
+- 🤖 IA como copiloto (acelerar sem perder qualidade)
+
+---
+
+## 📄 Licença
+
+MIT
+
+---
+
+## 🤝 Contribuindo
+
+Sinta-se livre para abrir issues ou PRs. Este é um projeto open source feito com ❤️ para a comunidade fitness.
+
+---
+
+**Feito com vibecoding + IA 🤖🌊**
+
+*Da ideia à estrutura completa usando [Claude Code](https://claude.ai) como copiloto de desenvolvimento*
