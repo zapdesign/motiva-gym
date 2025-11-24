@@ -11,6 +11,7 @@ Um app iOS feito para quem quer acompanhar evolução real na academia, sem dist
 Apps de treino tradicionais misturam tudo: motivação, treino, rede social, conquistas...
 
 **MotivaGym** faz diferente:
+
 - ✅ Você pode estar motivado mas não treinar
 - ✅ Você pode treinar mesmo desmotivado
 - ✅ Motivação e treino são **rastreados separadamente**
@@ -20,27 +21,33 @@ Apps de treino tradicionais misturam tudo: motivação, treino, rede social, con
 ## ⚡ Features
 
 ### Motivação Independente
+
 - Registre humor, disposição e motivação (0-5)
 - Veja tendências ao longo do mês
 - Compare motivação vs dias de treino
 
 ### Treinos Personalizados
+
 - Crie templates de treino do seu jeito
 - Adicione seus exercícios favoritos
 - Reordene como quiser
 
 ### Execução Prática na Academia
+
 **Dois modos:**
+
 - **🚀 Sequencial**: Swipe entre exercícios (ideal para seguir ordem)
 - **📋 Lista**: Escolha a ordem livre (flexibilidade total)
 
 ### Progressão Automática
+
 - Rastreamento de peso, reps e séries
 - Gráficos de evolução por exercício
 - PRs destacados automaticamente
 - Volume total calculado
 
 ### 100% Offline
+
 - Tudo roda localmente com SQLite
 - Sem servidor, sem cadastro, sem login
 - Seus dados ficam **só no seu celular**
@@ -70,6 +77,7 @@ Histórico → Gráficos e PRs
 ```
 
 **Banco de dados:**
+
 - `motivation_logs` → Registro diário de motivação
 - `exercises` → Exercícios personalizados
 - `workout_templates` → Templates de treino
@@ -82,7 +90,7 @@ Histórico → Gráficos e PRs
 
 ```bash
 # Clone o projeto
-git clone https://github.com/seu-usuario/MotivaGym.git
+git clone https://github.com/zapdesign/motiva-gym.git
 
 # Entre na pasta
 cd MotivaGym
@@ -99,14 +107,17 @@ npx expo start
 ## 📱 Telas Principais
 
 ### Home
+
 - Registro de motivação do dia
 - Botões: "Iniciar Treino" ou "Já Treinei Hoje"
 
 ### Execução
+
 - **Modo Sequencial**: Slide entre exercícios com swipe
 - **Modo Lista**: Veja todos os exercícios e marque conforme faz
 
 ### Análise
+
 - Gráficos de evolução por exercício
 - Histórico completo com calendário
 - PRs destacados
@@ -140,6 +151,7 @@ npx expo start
 Este projeto foi desenvolvido através de **vibecoding** — usando IA (Claude Code) para acelerar drasticamente o processo de desenvolvimento, desde a idealização até a implementação.
 
 **Como a IA acelerou o desenvolvimento:**
+
 - 🤖 **Modelagem do banco** → Estrutura completa do SQLite em minutos
 - 📋 **Planejamento de features** → Escopo detalhado gerado colaborativamente
 - 🎯 **Arquitetura** → Decisões técnicas validadas e otimizadas
@@ -147,6 +159,7 @@ Este projeto foi desenvolvido através de **vibecoding** — usando IA (Claude C
 - ⚡ **Velocidade** → Da ideia à estrutura completa em horas, não semanas
 
 **Princípios aplicados:**
+
 - 🎯 Resolver um problema real (motivação ≠ treino)
 - ⚡ Simplicidade técnica (SQLite local, sem backend)
 - 🚀 Foco na experiência de uso (academia first)
@@ -169,4 +182,4 @@ Sinta-se livre para abrir issues ou PRs. Este é um projeto open source feito co
 
 **Feito com vibecoding + IA 🤖🌊**
 
-*Da ideia à estrutura completa usando [Claude Code](https://claude.ai) como copiloto de desenvolvimento*
+_Da ideia à estrutura completa usando [Claude Code](https://claude.ai) como copiloto de desenvolvimento_
