@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useTemplateExercises';
-import { useExerciseExecutions } from '@/hooks/useWorkoutSessions';
+import { useExerciseExecutions, useWorkoutSessions } from '@/hooks/useWorkoutSessions';
 import * as SQLite from 'expo-sqlite';
 import * as Haptics from 'expo-haptics';
 
@@ -33,10 +33,16 @@ interface ExerciseData {
 export default function ListWorkoutScreen() {
   const router = useRouter();
   const { sessionId, templateId } = useLocalSearchParams();
-  const { exercises, loading } = useTemplateExercises(Number(templateId));
-  const { saveExecution, executions } = useExerciseExecutions(Number(sessionId));
+
+  const sessionIdNum = Array.isArray(sessionId) ? Number(sessionId[0]) : Number(sessionId);
+  const templateIdNum = Array.isArray(templateId) ? Number(templateId[0]) : Number(templateId);
+
+  const { exercises, loading } = useTemplateExercises(templateIdNum);
+  const { saveExecution, executions } = useExerciseExecutions(sessionIdNum);
+  const { completeSession } = useWorkoutSessions();
 
   const [lastExecutions, setLastExecutions] = useState<{ [key: number]: LastExecution | null }>({});
+  const [currentExecutions, setCurrentExecutions] = useState<{ [key: number]: { id: number; weight: number; reps: number; sets: number } }>({});
   const [completedExercises, setCompletedExercises] = useState<Set<number>>(new Set());
   const [showModal, setShowModal] = useState(false);
   const [selectedExercise, setSelectedExercise] = useState<any>(null);
@@ -47,46 +53,62 @@ export default function ListWorkoutScreen() {
     notes: ''
   });
 
-  // Load last executions
+  // Load current session executions AND last executions (for reference)
   useEffect(() => {
-    const loadLastExecutions = async () => {
+    const loadExecutions = async () => {
       const db = await SQLite.openDatabaseAsync('motivagym.db');
-      const executions: { [key: number]: LastExecution | null } = {};
+      const lastExecs: { [key: number]: LastExecution | null } = {};
+      const currentExecs: { [key: number]: { id: number; weight: number; reps: number; sets: number } } = {};
+      const completed = new Set<number>();
 
       for (const exercise of exercises) {
-        const result = await db.getFirstAsync<LastExecution>(
-          `SELECT weight, reps, sets FROM exercise_executions
-           WHERE exerciseId = ?
-           ORDER BY createdAt DESC
-           LIMIT 1`,
-          [exercise.exerciseId]
+        // Buscar execução da sessão atual
+        const currentExec = await db.getFirstAsync<{ id: number; weight: number; reps: number; sets: number }>(
+          `SELECT id, weight, reps, sets FROM exercise_executions
+           WHERE workoutSessionId = ? AND exerciseId = ?`,
+          [sessionIdNum, exercise.exerciseId]
         );
 
-        executions[exercise.exerciseId] = result || null;
+        if (currentExec) {
+          currentExecs[exercise.exerciseId] = currentExec;
+          // Se peso > 0, considerar como completado
+          if (currentExec.weight > 0) {
+            completed.add(exercise.exerciseId);
+          }
+        }
+
+        // Buscar última execução (de outras sessões) para referência
+        const lastExec = await db.getFirstAsync<LastExecution>(
+          `SELECT weight, reps, sets FROM exercise_executions
+           WHERE exerciseId = ? AND workoutSessionId != ?
+           ORDER BY createdAt DESC
+           LIMIT 1`,
+          [exercise.exerciseId, sessionIdNum]
+        );
+
+        lastExecs[exercise.exerciseId] = lastExec || null;
       }
 
-      setLastExecutions(executions);
+      setLastExecutions(lastExecs);
+      setCurrentExecutions(currentExecs);
+      setCompletedExercises(completed);
     };
 
     if (exercises.length > 0) {
-      loadLastExecutions();
+      loadExecutions();
     }
-  }, [exercises]);
-
-  // Update completed exercises based on executions
-  useEffect(() => {
-    const completed = new Set(executions.map(e => e.exerciseId));
-    setCompletedExercises(completed);
-  }, [executions]);
+  }, [exercises, sessionIdNum]);
 
   const handleOpenModal = (exercise: any) => {
     setSelectedExercise(exercise);
+    const currentExecution = currentExecutions[exercise.exerciseId];
     const lastExecution = lastExecutions[exercise.exerciseId];
 
+    // Prioridade: execução atual (se peso > 0) -> última execução -> valores padrão
     setExerciseData({
-      weight: lastExecution?.weight || 0,
-      reps: lastExecution?.reps || exercise.suggestedReps || 12,
-      sets: lastExecution?.sets || 3,
+      weight: (currentExecution && currentExecution.weight > 0) ? currentExecution.weight : (lastExecution?.weight || 0),
+      reps: (currentExecution && currentExecution.weight > 0) ? currentExecution.reps : (lastExecution?.reps || exercise.suggestedReps || 12),
+      sets: (currentExecution && currentExecution.weight > 0) ? currentExecution.sets : (lastExecution?.sets || 3),
       notes: ''
     });
 
@@ -102,13 +124,37 @@ export default function ListWorkoutScreen() {
     }
 
     try {
-      await saveExecution(
-        selectedExercise.exerciseId,
-        exerciseData.weight,
-        exerciseData.reps,
-        exerciseData.sets,
-        exerciseData.notes
-      );
+      const currentExec = currentExecutions[selectedExercise.exerciseId];
+
+      // Se já existe uma execução (ID guardado), faz UPDATE
+      if (currentExec) {
+        const db = await SQLite.openDatabaseAsync('motivagym.db');
+        await db.runAsync(
+          'UPDATE exercise_executions SET weight = ?, reps = ?, sets = ?, notes = ? WHERE id = ?',
+          [exerciseData.weight, exerciseData.reps, exerciseData.sets, exerciseData.notes || null, currentExec.id]
+        );
+
+        // Atualizar estado local
+        setCurrentExecutions(prev => ({
+          ...prev,
+          [selectedExercise.exerciseId]: {
+            ...currentExec,
+            weight: exerciseData.weight,
+            reps: exerciseData.reps,
+            sets: exerciseData.sets
+          }
+        }));
+        setCompletedExercises(prev => new Set(prev).add(selectedExercise.exerciseId));
+      } else {
+        // Caso não exista (fallback), cria nova
+        await saveExecution(
+          selectedExercise.exerciseId,
+          exerciseData.weight,
+          exerciseData.reps,
+          exerciseData.sets,
+          exerciseData.notes
+        );
+      }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setShowModal(false);
@@ -119,7 +165,7 @@ export default function ListWorkoutScreen() {
     }
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
     const completed = completedExercises.size;
     const total = exercises.length;
 
@@ -130,11 +176,19 @@ export default function ListWorkoutScreen() {
         { text: 'Cancelar', style: 'cancel' },
         {
           text: 'Finalizar',
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            Alert.alert('Parabéns! 🎉', 'Treino finalizado com sucesso!', [
-              { text: 'OK', onPress: () => router.push('/(tabs)') }
-            ]);
+          onPress: async () => {
+            try {
+              // Marcar sessão como concluída
+              await completeSession(sessionIdNum);
+
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+              Alert.alert('Parabéns! 🎉', 'Treino finalizado com sucesso!', [
+                { text: 'OK', onPress: () => router.push('/(tabs)') }
+              ]);
+            } catch (error) {
+              console.error('Error completing session:', error);
+              Alert.alert('Erro', 'Não foi possível finalizar o treino');
+            }
           }
         }
       ]

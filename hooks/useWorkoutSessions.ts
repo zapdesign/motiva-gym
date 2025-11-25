@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   startWorkoutSession,
+  initializeWorkoutExecutions,
   updateWorkoutSession,
+  completeWorkoutSession,
   deleteWorkoutSession,
   getWorkoutSessionByDate,
   didWorkoutToday,
@@ -102,6 +104,19 @@ export function useWorkoutSessions() {
     [loadSessions]
   );
 
+  const completeSession = useCallback(
+    async (id: number) => {
+      try {
+        await completeWorkoutSession(id);
+        await loadSessions();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Erro ao completar sessão');
+        throw err;
+      }
+    },
+    [loadSessions]
+  );
+
   return {
     sessions,
     loading,
@@ -110,6 +125,7 @@ export function useWorkoutSessions() {
     startSession,
     updateSession,
     removeSession,
+    completeSession,
   };
 }
 

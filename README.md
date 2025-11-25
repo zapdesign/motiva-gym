@@ -137,12 +137,47 @@ npx expo start
 
 🚧 **Em desenvolvimento ativo**
 
+### Banco de Dados & Infraestrutura
 - [x] Modelagem do banco de dados
-- [x] Documentação completa
-- [ ] Setup inicial do Expo
-- [ ] Implementação das telas core
-- [ ] Sistema de gráficos
+- [x] Schema SQL completo
+- [x] Migrations e setup do SQLite
+- [x] Hooks de acesso aos dados
+
+### Funcionalidades Core
+- [x] Documentação completa (CLAUDE.md)
+- [x] Setup inicial do Expo
+- [x] Sistema de navegação (Expo Router)
+- [x] Criação de exercícios personalizados
+- [x] Criação de templates de treino
+- [x] Sistema de sessões de treino
+- [x] Execução de treinos (modo sequencial e lista)
+- [x] Registro de peso, reps e séries
+- [x] Auto-save de execuções
+- [x] Registro de motivação diária
+
+### Telas Implementadas
+- [x] Home / Dashboard
+- [x] Listagem de treinos
+- [x] Seleção de modo de treino
+- [x] Modo sequencial (swipe entre exercícios)
+- [x] Modo lista (ordem livre)
+- [x] Histórico de treinos
+- [x] Histórico de motivação
+
+### Em Desenvolvimento
+- [ ] Sistema de gráficos e análise
+- [ ] Visualização de PRs (recordes pessoais)
 - [ ] Notificações locais
+- [ ] Correlação motivação × treinos
+
+### Roadmap Futuro
+- [ ] 📦 **Pack de Treinos** - Importação/exportação rápida de templates
+  - Packs pré-definidos (Iniciante, Intermediário, Avançado)
+  - Importar/exportar em formato JSON
+  - Compartilhar treinos com amigos
+  - Onboarding mais rápido para novos usuários
+- [ ] Backup e restauração de dados
+- [ ] Integração com Apple Health (opcional)
 
 ---
 

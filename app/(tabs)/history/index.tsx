@@ -79,8 +79,14 @@ export default function HistoryScreen() {
           <TouchableOpacity
             key={workout.id}
             style={styles.historyCard}
+            activeOpacity={0.7}
             onPress={() => {
-              // TODO: Navegar para detalhes do treino
+              if (workout.id) {
+                router.push({
+                  pathname: '/workout/[sessionId]',
+                  params: { sessionId: workout.id }
+                } as any);
+              }
             }}
           >
             <View style={styles.historyHeader}>

@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useWorkoutSessions } from '@/hooks/useWorkoutSessions';
+import { initializeWorkoutExecutions } from '@/db/workoutSessionService';
 import * as Haptics from 'expo-haptics';
 
 export default function SelectModeScreen() {
@@ -23,7 +24,11 @@ export default function SelectModeScreen() {
       const date = now.toISOString().split('T')[0];
       const time = now.toTimeString().split(' ')[0].slice(0, 5);
 
-      const sessionId = await startSession(Number(templateId), date, time);
+      const templateIdNum = Number(templateId);
+      const sessionId = await startSession(templateIdNum, date, time);
+
+      // Inicializar TODAS as execuções com peso 0
+      await initializeWorkoutExecutions(sessionId, templateIdNum);
 
       router.push({
         pathname: mode === 'sequential' ? '/workout/sequential' : '/workout/list',

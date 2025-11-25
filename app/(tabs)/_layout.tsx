@@ -38,6 +38,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="history/workouts"
+        options={{
+          title: 'Histórico',
+          headerShown: false,
+          tabBarIcon: ({ color }) => <IconSymbol size={24} name="clock.fill" color={color} />,
+        }}
+      />
+      <Tabs.Screen
         name="settings"
         options={{
           title: 'Configurações',

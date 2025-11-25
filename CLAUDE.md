@@ -606,7 +606,103 @@ sendMotivationalNotification()
 
 ---
 
-## 11. ✅ Pronto para Desenvolver
+## 11. 📦 Pack de Treinos (Feature Futura)
+
+### **Conceito**
+Sistema de importação rápida de treinos pré-configurados, permitindo que o usuário comece a usar o app imediatamente sem precisar criar todos os exercícios e templates manualmente.
+
+### **Funcionalidades**
+
+#### **🔹 Packs Pré-definidos**
+Templates prontos para diferentes objetivos:
+- **Pack Iniciante** (3x semana - Full Body)
+- **Pack Intermediário** (4x semana - ABC)
+- **Pack Avançado** (5x semana - ABCDE)
+- **Pack Hipertrofia** (foco em volume)
+- **Pack Força** (foco em cargas altas)
+- **Pack Home Workout** (sem equipamento)
+
+#### **🔹 Formato de Importação**
+Arquivo JSON com estrutura:
+```json
+{
+  "packName": "Pack Iniciante",
+  "description": "Treino 3x semana para iniciantes",
+  "exercises": [
+    {
+      "name": "Supino Reto",
+      "muscleGroup": "Peito",
+      "suggestedReps": 12
+    },
+    ...
+  ],
+  "templates": [
+    {
+      "name": "Treino A - Full Body",
+      "exercises": ["Supino Reto", "Agachamento", "Remada"]
+    },
+    ...
+  ]
+}
+```
+
+#### **🔹 Fluxo de Uso**
+1. Abre o app pela primeira vez
+2. Tela de boas-vindas com opções:
+   - "Começar do Zero" (modo atual)
+   - "Importar Pack de Treinos"
+3. Escolhe pack → importa exercícios + templates
+4. Pode editar/customizar depois
+
+#### **🔹 Compartilhamento**
+- Exportar seus treinos como pack JSON
+- Compartilhar com amigos
+- Importar packs da comunidade
+
+### **Implementação Técnica**
+
+#### **Funções necessárias:**
+```typescript
+importWorkoutPack(jsonFile)
+exportWorkoutPack(templateIds)
+parsePackJSON(json)
+validatePackStructure(pack)
+bulkInsertExercises(exercises)
+bulkInsertTemplates(templates)
+```
+
+#### **Tela de Packs:**
+```
+┌──────────────────────────────┐
+│  📦 PACKS DE TREINO          │
+│                              │
+│  ┌─────────────────────────┐ │
+│  │ 💪 Pack Iniciante       │ │
+│  │ 3x semana - Full Body   │ │
+│  │ [Importar]              │ │
+│  └─────────────────────────┘ │
+│                              │
+│  ┌─────────────────────────┐ │
+│  │ 🔥 Pack Hipertrofia     │ │
+│  │ 5x semana - ABCDE       │ │
+│  │ [Importar]              │ │
+│  └─────────────────────────┘ │
+│                              │
+│  [📤 Exportar Meus Treinos]  │
+│  [📥 Importar Pack Externo]  │
+└──────────────────────────────┘
+```
+
+### **Vantagens**
+- ⚡ Onboarding mais rápido
+- 🎯 Exemplos práticos para iniciantes
+- 🤝 Compartilhamento entre usuários
+- 💾 Backup fácil dos treinos
+- 🔄 Experimentar diferentes metodologias
+
+---
+
+## 12. ✅ Pronto para Desenvolver
 
 Com esse escopo você tem:
 - ✅ Tecnologia definida
@@ -624,3 +720,6 @@ Com esse escopo você tem:
 4. Implementar telas principais
 5. Adicionar gráficos
 6. Configurar notificações
+
+**Features futuras:**
+7. Sistema de Pack de Treinos (importação/exportação)

@@ -41,3 +41,15 @@ app-example
 # generated native folders
 /ios
 /android
+
+# EAS credentials (NUNCA commitar!)
+credentials.json
+google-services.json
+GoogleService-Info.plist
+
+# Apple certificates e provisioning profiles
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.p12
+*.p8

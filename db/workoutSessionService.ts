@@ -25,10 +25,39 @@ export async function startWorkoutSession(
 ): Promise<number> {
   const db = getDatabase();
   const result = await db.runAsync(
-    'INSERT INTO workout_sessions (workoutTemplateId, date, time, notes) VALUES (?, ?, ?, ?)',
-    [workoutTemplateId, date, time || null, notes || null]
+    'INSERT INTO workout_sessions (workoutTemplateId, date, time, status, notes) VALUES (?, ?, ?, ?, ?)',
+    [workoutTemplateId, date, time || null, 'in_progress', notes || null]
   );
   return result.lastInsertRowId;
+}
+
+/**
+ * Inicializa todas as execuções de exercícios de um treino com peso 0
+ * Isso permite que o usuário continue de onde parou
+ */
+export async function initializeWorkoutExecutions(
+  sessionId: number,
+  templateId: number
+): Promise<void> {
+  const db = getDatabase();
+
+  // Buscar todos os exercícios do template
+  const exercises = await db.getAllAsync<{ exerciseId: number; suggestedReps: number | null }>(
+    `SELECT wte.exerciseId, e.suggestedReps
+     FROM workout_template_exercises wte
+     INNER JOIN exercises e ON wte.exerciseId = e.id
+     WHERE wte.workoutTemplateId = ?
+     ORDER BY wte.orderIndex ASC`,
+    [templateId]
+  );
+
+  // Criar uma execução com peso 0 para cada exercício
+  for (const exercise of exercises) {
+    await db.runAsync(
+      'INSERT INTO exercise_executions (workoutSessionId, exerciseId, weight, reps, sets, notes) VALUES (?, ?, ?, ?, ?, ?)',
+      [sessionId, exercise.exerciseId, 0, exercise.suggestedReps || 12, 3, null]
+    );
+  }
 }
 
 /**
@@ -50,6 +79,10 @@ export async function updateWorkoutSession(
     fields.push('notes = ?');
     values.push(data.notes);
   }
+  if (data.status !== undefined) {
+    fields.push('status = ?');
+    values.push(data.status);
+  }
 
   if (fields.length === 0) return;
 
@@ -61,6 +94,13 @@ export async function updateWorkoutSession(
 }
 
 /**
+ * Marca uma sessão de treino como concluída
+ */
+export async function completeWorkoutSession(id: number): Promise<void> {
+  await updateWorkoutSession(id, { status: 'completed' });
+}
+
+/**
  * Deleta uma sessão de treino
  */
 export async function deleteWorkoutSession(id: number): Promise<void> {
@@ -69,24 +109,38 @@ export async function deleteWorkoutSession(id: number): Promise<void> {
 }
 
 /**
- * Busca sessão por data
+ * Busca sessão por data (qualquer status)
  */
 export async function getWorkoutSessionByDate(
   date: string
 ): Promise<WorkoutSession | null> {
   const db = getDatabase();
   const result = await db.getFirstAsync<WorkoutSession>(
-    'SELECT * FROM workout_sessions WHERE date = ?',
+    'SELECT * FROM workout_sessions WHERE date = ? ORDER BY createdAt DESC LIMIT 1',
     [date]
   );
   return result || null;
 }
 
 /**
- * Verifica se treinou hoje
+ * Busca sessão completa por data
+ */
+export async function getCompletedWorkoutSessionByDate(
+  date: string
+): Promise<WorkoutSession | null> {
+  const db = getDatabase();
+  const result = await db.getFirstAsync<WorkoutSession>(
+    'SELECT * FROM workout_sessions WHERE date = ? AND status = ? ORDER BY createdAt DESC LIMIT 1',
+    [date, 'completed']
+  );
+  return result || null;
+}
+
+/**
+ * Verifica se treinou hoje (apenas treinos completos)
  */
 export async function didWorkoutToday(date: string): Promise<boolean> {
-  const session = await getWorkoutSessionByDate(date);
+  const session = await getCompletedWorkoutSessionByDate(date);
   return session !== null;
 }
 

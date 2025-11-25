@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useTemplateExercises } from '@/hooks/useTemplateExercises';
-import { useExerciseExecutions } from '@/hooks/useWorkoutSessions';
+import { useExerciseExecutions, useWorkoutSessions } from '@/hooks/useWorkoutSessions';
 import * as SQLite from 'expo-sqlite';
 import * as Haptics from 'expo-haptics';
 
@@ -29,66 +29,104 @@ interface LastExecution {
 export default function SequentialWorkoutScreen() {
   const router = useRouter();
   const { sessionId, templateId } = useLocalSearchParams();
-  const { exercises, loading } = useTemplateExercises(Number(templateId));
-  const { saveExecution } = useExerciseExecutions(Number(sessionId));
+
+  // Garantir que sessionId e templateId são números válidos
+  const sessionIdNum = Array.isArray(sessionId) ? Number(sessionId[0]) : Number(sessionId);
+  const templateIdNum = Array.isArray(templateId) ? Number(templateId[0]) : Number(templateId);
+
+  const { exercises, loading } = useTemplateExercises(templateIdNum || null);
+  const { saveExecution } = useExerciseExecutions(sessionIdNum);
+  const { completeSession } = useWorkoutSessions();
 
   const scrollViewRef = useRef<ScrollView>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [exerciseData, setExerciseData] = useState<{ [key: number]: { weight: number; reps: number; sets: number; notes: string } }>({});
+  const [exerciseData, setExerciseData] = useState<{ [key: number]: { weight: number; reps: number; sets: number; notes: string; executionId?: number } }>({});
   const [lastExecutions, setLastExecutions] = useState<{ [key: number]: LastExecution | null }>({});
   const [completedExercises, setCompletedExercises] = useState<Set<number>>(new Set());
   const [showWeightModal, setShowWeightModal] = useState(false);
   const [tempWeight, setTempWeight] = useState('');
 
-  // Load last executions
+  // Debug logs
   useEffect(() => {
-    const loadLastExecutions = async () => {
+    console.log('SequentialWorkoutScreen - sessionId:', sessionId, '→', sessionIdNum);
+    console.log('SequentialWorkoutScreen - templateId:', templateId, '→', templateIdNum);
+    console.log('SequentialWorkoutScreen - exercises:', exercises);
+    console.log('SequentialWorkoutScreen - loading:', loading);
+  }, [sessionId, templateId, sessionIdNum, templateIdNum, exercises, loading]);
+
+  // Load current session executions AND last executions (for reference)
+  useEffect(() => {
+    const loadExecutions = async () => {
       const db = await SQLite.openDatabaseAsync('motivagym.db');
       const executions: { [key: number]: LastExecution | null } = {};
 
       for (const exercise of exercises) {
-        const result = await db.getFirstAsync<LastExecution>(
-          `SELECT weight, reps, sets FROM exercise_executions
-           WHERE exerciseId = ?
-           ORDER BY createdAt DESC
-           LIMIT 1`,
-          [exercise.exerciseId]
+        // Buscar execução da sessão atual
+        const currentExec = await db.getFirstAsync<{ id: number; weight: number; reps: number; sets: number }>(
+          `SELECT id, weight, reps, sets FROM exercise_executions
+           WHERE workoutSessionId = ? AND exerciseId = ?`,
+          [sessionIdNum, exercise.exerciseId]
         );
 
-        executions[exercise.exerciseId] = result || null;
+        // Buscar última execução (de outras sessões) para referência
+        const lastExec = await db.getFirstAsync<LastExecution>(
+          `SELECT weight, reps, sets FROM exercise_executions
+           WHERE exerciseId = ? AND workoutSessionId != ?
+           ORDER BY createdAt DESC
+           LIMIT 1`,
+          [exercise.exerciseId, sessionIdNum]
+        );
 
-        // Pre-fill with last execution data
-        if (result) {
+        executions[exercise.id] = lastExec || null;
+
+        // Pre-fill com dados da execução atual (se peso > 0) ou última execução
+        if (currentExec && currentExec.weight > 0) {
+          // Já foi preenchido nesta sessão
           setExerciseData(prev => ({
             ...prev,
-            [exercise.exerciseId]: {
-              weight: result.weight,
-              reps: result.reps,
-              sets: result.sets,
-              notes: ''
+            [exercise.id]: {
+              weight: currentExec.weight,
+              reps: currentExec.reps,
+              sets: currentExec.sets,
+              notes: '',
+              executionId: currentExec.id // Guardar ID para UPDATE
+            }
+          }));
+        } else if (lastExec) {
+          // Usar valores da última execução
+          setExerciseData(prev => ({
+            ...prev,
+            [exercise.id]: {
+              weight: lastExec.weight,
+              reps: lastExec.reps,
+              sets: lastExec.sets,
+              notes: '',
+              executionId: currentExec?.id // Guardar ID para UPDATE
             }
           }));
         } else {
-          // Pre-fill with suggested reps
+          // Valores padrão
           setExerciseData(prev => ({
             ...prev,
-            [exercise.exerciseId]: {
+            [exercise.id]: {
               weight: 0,
               reps: exercise.suggestedReps || 12,
               sets: 3,
-              notes: ''
+              notes: '',
+              executionId: currentExec?.id // Guardar ID para UPDATE
             }
           }));
         }
       }
 
       setLastExecutions(executions);
+      console.log('Loaded executions for exercises:', exercises.map(e => e.id));
     };
 
     if (exercises.length > 0) {
-      loadLastExecutions();
+      loadExecutions();
     }
-  }, [exercises]);
+  }, [exercises, sessionIdNum]);
 
   const currentExercise = exercises[currentIndex];
 
@@ -120,7 +158,7 @@ export default function SequentialWorkoutScreen() {
   const handleConfirm = async () => {
     if (!currentExercise) return;
 
-    const data = exerciseData[currentExercise.exerciseId];
+    const data = exerciseData[currentExercise.id];
 
     if (!data || data.weight <= 0) {
       Alert.alert('Atenção', 'Informe o peso utilizado');
@@ -128,16 +166,33 @@ export default function SequentialWorkoutScreen() {
     }
 
     try {
-      await saveExecution(
-        currentExercise.exerciseId,
-        data.weight,
-        data.reps,
-        data.sets,
-        data.notes
-      );
+      // Se já existe uma execução (ID guardado), faz UPDATE
+      if (data.executionId) {
+        const db = await SQLite.openDatabaseAsync('motivagym.db');
+        await db.runAsync(
+          'UPDATE exercise_executions SET weight = ?, reps = ?, sets = ?, notes = ? WHERE id = ?',
+          [data.weight, data.reps, data.sets, data.notes || null, data.executionId]
+        );
+      } else {
+        // Caso não exista (fallback), cria nova
+        await saveExecution(
+          currentExercise.exerciseId,
+          data.weight,
+          data.reps,
+          data.sets,
+          data.notes
+        );
+      }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setCompletedExercises(prev => new Set(prev).add(currentExercise.exerciseId));
+
+      // Adicionar ao conjunto de exercícios completados
+      setCompletedExercises(prev => {
+        const newSet = new Set(prev);
+        newSet.add(currentExercise.id);
+        console.log('Exercício completado:', currentExercise.id, 'Total completados:', newSet.size);
+        return newSet;
+      });
 
       if (currentIndex < exercises.length - 1) {
         handleNext();
@@ -150,26 +205,77 @@ export default function SequentialWorkoutScreen() {
     }
   };
 
-  const handleFinish = () => {
-    const completed = completedExercises.size;
-    const total = exercises.length;
+  const handleFinish = async () => {
+    // Salvar exercício atual se tiver dados válidos e ainda não foi marcado como completo
+    if (currentExercise) {
+      const currentData = exerciseData[currentExercise.id];
+      const isCurrentCompleted = completedExercises.has(currentExercise.id);
 
-    Alert.alert(
-      'Finalizar Treino',
-      `Você completou ${completed} de ${total} exercícios.\n\nDeseja finalizar?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Finalizar',
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            Alert.alert('Parabéns! 🎉', 'Treino finalizado com sucesso!', [
-              { text: 'OK', onPress: () => router.push('/(tabs)') }
-            ]);
+      // Se tem peso válido e ainda não está marcado como completo, salvar automaticamente
+      if (currentData && currentData.weight > 0 && !isCurrentCompleted) {
+        try {
+          if (currentData.executionId) {
+            const db = await SQLite.openDatabaseAsync('motivagym.db');
+            await db.runAsync(
+              'UPDATE exercise_executions SET weight = ?, reps = ?, sets = ?, notes = ? WHERE id = ?',
+              [currentData.weight, currentData.reps, currentData.sets, currentData.notes || null, currentData.executionId]
+            );
+          } else {
+            await saveExecution(
+              currentExercise.exerciseId,
+              currentData.weight,
+              currentData.reps,
+              currentData.sets,
+              currentData.notes
+            );
           }
+
+          // Marcar como completo
+          setCompletedExercises(prev => {
+            const newSet = new Set(prev);
+            newSet.add(currentExercise.id);
+            return newSet;
+          });
+        } catch (error) {
+          console.error('Error auto-saving current exercise:', error);
         }
-      ]
-    );
+      }
+    }
+
+    // Aguardar um momento para garantir que o state foi atualizado
+    setTimeout(() => {
+      const completed = completedExercises.size + (currentExercise && exerciseData[currentExercise.id]?.weight > 0 && !completedExercises.has(currentExercise.id) ? 1 : 0);
+      const total = exercises.length;
+
+      console.log('handleFinish - completedExercises:', Array.from(completedExercises));
+      console.log('handleFinish - exercises IDs:', exercises.map(e => e.id));
+      console.log('handleFinish - completed:', completed, 'total:', total);
+
+      Alert.alert(
+        'Finalizar Treino',
+        `Você completou ${completed} de ${total} exercícios.\n\nDeseja finalizar?`,
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          {
+            text: 'Finalizar',
+            onPress: async () => {
+              try {
+                // Marcar sessão como concluída
+                await completeSession(sessionIdNum);
+
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                Alert.alert('Parabéns! 🎉', 'Treino finalizado com sucesso!', [
+                  { text: 'OK', onPress: () => router.push('/(tabs)') }
+                ]);
+              } catch (error) {
+                console.error('Error completing session:', error);
+                Alert.alert('Erro', 'Não foi possível finalizar o treino');
+              }
+            }
+          }
+        ]
+      );
+    }, 100);
   };
 
   const updateValue = (exerciseId: number, field: 'weight' | 'reps' | 'sets', delta: number) => {
@@ -186,17 +292,19 @@ export default function SequentialWorkoutScreen() {
   };
 
   const openWeightModal = () => {
-    const currentData = exerciseData[currentExercise.exerciseId];
+    if (!currentExercise) return;
+    const currentData = exerciseData[currentExercise.id];
     setTempWeight(currentData?.weight?.toString() || '0');
     setShowWeightModal(true);
   };
 
   const saveWeightFromModal = () => {
+    if (!currentExercise) return;
     const weight = parseFloat(tempWeight) || 0;
     setExerciseData(prev => ({
       ...prev,
-      [currentExercise.exerciseId]: {
-        ...(prev[currentExercise.exerciseId] || { weight: 0, reps: 12, sets: 3, notes: '' }),
+      [currentExercise.id]: {
+        ...(prev[currentExercise.id] || { weight: 0, reps: 12, sets: 3, notes: '' }),
         weight
       }
     }));
@@ -204,17 +312,54 @@ export default function SequentialWorkoutScreen() {
     Keyboard.dismiss();
   };
 
-  if (loading || !currentExercise) {
+  // Validação de parâmetros
+  if (!templateIdNum || isNaN(templateIdNum)) {
     return (
       <View style={[styles.container, styles.centerContent]}>
-        <Text style={styles.loadingText}>Carregando...</Text>
+        <Text style={styles.loadingText}>Erro: Template inválido</Text>
+        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
+          <Text style={{ color: '#FF6B35' }}>← Voltar</Text>
+        </TouchableOpacity>
       </View>
     );
   }
 
-  const data = exerciseData[currentExercise.exerciseId] || { weight: 0, reps: 12, sets: 3, notes: '' };
-  const lastExecution = lastExecutions[currentExercise.exerciseId];
-  const isCompleted = completedExercises.has(currentExercise.exerciseId);
+  // Estado de carregamento
+  if (loading) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Text style={styles.loadingText}>Carregando exercícios...</Text>
+      </View>
+    );
+  }
+
+  // Validação de exercícios
+  if (exercises.length === 0) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Text style={styles.loadingText}>Nenhum exercício encontrado</Text>
+        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
+          <Text style={{ color: '#FF6B35' }}>← Voltar</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  // Validação do exercício atual
+  if (!currentExercise) {
+    return (
+      <View style={[styles.container, styles.centerContent]}>
+        <Text style={styles.loadingText}>Erro ao carregar exercício</Text>
+        <TouchableOpacity onPress={() => router.back()} style={{ marginTop: 20 }}>
+          <Text style={{ color: '#FF6B35' }}>← Voltar</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  const data = exerciseData[currentExercise.id] || { weight: 0, reps: 12, sets: 3, notes: '' };
+  const lastExecution = lastExecutions[currentExercise.id];
+  const isCompleted = completedExercises.has(currentExercise.id);
 
   return (
     <View style={styles.container}>
@@ -276,7 +421,7 @@ export default function SequentialWorkoutScreen() {
             <View style={styles.inputRow}>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'weight', -1)}
+                onPress={() => updateValue(currentExercise.id, 'weight', -1)}
               >
                 <Text style={styles.adjustButtonText}>−</Text>
               </TouchableOpacity>
@@ -285,7 +430,7 @@ export default function SequentialWorkoutScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'weight', 1)}
+                onPress={() => updateValue(currentExercise.id, 'weight', 1)}
               >
                 <Text style={styles.adjustButtonText}>+</Text>
               </TouchableOpacity>
@@ -298,14 +443,14 @@ export default function SequentialWorkoutScreen() {
             <View style={styles.inputRow}>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'reps', -1)}
+                onPress={() => updateValue(currentExercise.id, 'reps', -1)}
               >
                 <Text style={styles.adjustButtonText}>−</Text>
               </TouchableOpacity>
               <Text style={styles.valueDisplay}>{data.reps}</Text>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'reps', 1)}
+                onPress={() => updateValue(currentExercise.id, 'reps', 1)}
               >
                 <Text style={styles.adjustButtonText}>+</Text>
               </TouchableOpacity>
@@ -318,14 +463,14 @@ export default function SequentialWorkoutScreen() {
             <View style={styles.inputRow}>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'sets', -1)}
+                onPress={() => updateValue(currentExercise.id, 'sets', -1)}
               >
                 <Text style={styles.adjustButtonText}>−</Text>
               </TouchableOpacity>
               <Text style={styles.valueDisplay}>{data.sets}</Text>
               <TouchableOpacity
                 style={styles.adjustButton}
-                onPress={() => updateValue(currentExercise.exerciseId, 'sets', 1)}
+                onPress={() => updateValue(currentExercise.id, 'sets', 1)}
               >
                 <Text style={styles.adjustButtonText}>+</Text>
               </TouchableOpacity>

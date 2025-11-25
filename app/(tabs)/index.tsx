@@ -208,25 +208,87 @@ export default function HomeScreen() {
 
       {/* Treino do dia */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Treino de Hoje</Text>
+        <View style={styles.cardHeader}>
+          <Text style={styles.cardTitle}>Treino de Hoje</Text>
+          <TouchableOpacity onPress={() => router.push('/(tabs)/history/workouts')}>
+            <Text style={styles.viewAllButton}>Ver Todos →</Text>
+          </TouchableOpacity>
+        </View>
 
         {workout ? (
-          <View>
-            <Text style={styles.exerciseCount}>
-              Treino já realizado{workout.time ? ` às ${workout.time}` : ''}
-            </Text>
-            <TouchableOpacity
-              style={styles.viewWorkoutButton}
-              onPress={() => {
-                if (workout.id) {
-                  router.push(`/workout/${workout.id}` as any);
-                }
-              }}
-            >
-              <Text style={styles.viewWorkoutButtonText}>Ver Detalhes do Treino</Text>
-            </TouchableOpacity>
-          </View>
+          workout.status === 'completed' ? (
+            // Treino concluído
+            <View>
+              <View style={styles.completedBadge}>
+                <Text style={styles.completedBadgeText}>✓ Treino Concluído</Text>
+              </View>
+              <Text style={styles.workoutTimeText}>
+                {workout.time ? `Realizado às ${workout.time}` : 'Treino realizado'}
+              </Text>
+              <TouchableOpacity
+                style={styles.viewWorkoutButton}
+                onPress={() => {
+                  if (workout.id) {
+                    router.push(`/workout/${workout.id}` as any);
+                  }
+                }}
+              >
+                <Text style={styles.viewWorkoutButtonText}>Ver Detalhes do Treino</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            // Treino em andamento
+            <View>
+              <View style={styles.inProgressBadge}>
+                <Text style={styles.inProgressBadgeText}>⏱ Em Andamento</Text>
+              </View>
+              <Text style={styles.workoutTimeText}>
+                {workout.time ? `Iniciado às ${workout.time}` : 'Treino iniciado'}
+              </Text>
+              <View style={styles.workoutActionsColumn}>
+                <TouchableOpacity
+                  style={styles.continueButtonSequential}
+                  onPress={() => {
+                    if (workout.id) {
+                      router.push({
+                        pathname: '/workout/sequential',
+                        params: { sessionId: workout.id, templateId: workout.workoutTemplateId }
+                      } as any);
+                    }
+                  }}
+                >
+                  <Text style={styles.continueButtonIcon}>📱</Text>
+                  <Text style={styles.continueButtonText}>Modo Sequencial</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.continueButtonList}
+                  onPress={() => {
+                    if (workout.id) {
+                      router.push({
+                        pathname: '/workout/list',
+                        params: { sessionId: workout.id, templateId: workout.workoutTemplateId }
+                      } as any);
+                    }
+                  }}
+                >
+                  <Text style={styles.continueButtonIcon}>📋</Text>
+                  <Text style={styles.continueButtonText}>Modo Lista</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.viewDetailsButtonSecondary}
+                  onPress={() => {
+                    if (workout.id) {
+                      router.push(`/workout/${workout.id}` as any);
+                    }
+                  }}
+                >
+                  <Text style={styles.viewDetailsButtonText}>Ver Detalhes</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )
         ) : (
+          // Nenhum treino hoje
           <View style={styles.workoutActions}>
             <TouchableOpacity
               style={styles.primaryActionButton}
@@ -310,6 +372,11 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: 'bold',
     color: '#FFFFFF',
+  },
+  viewAllButton: {
+    color: '#FF6B35',
+    fontSize: 14,
+    fontWeight: '600',
   },
   editButton: {
     color: '#FF6B35',
@@ -478,6 +545,95 @@ const styles = StyleSheet.create({
   },
   viewWorkoutButtonText: {
     color: '#FF6B35',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  completedBadge: {
+    backgroundColor: '#34C759',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+  },
+  completedBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  inProgressBadge: {
+    backgroundColor: '#FF6B35',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 8,
+  },
+  inProgressBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  workoutTimeText: {
+    fontSize: 14,
+    color: '#888',
+    marginBottom: 12,
+  },
+  workoutActionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  workoutActionsColumn: {
+    gap: 12,
+  },
+  continueButton: {
+    flex: 2,
+    backgroundColor: '#FF6B35',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+  continueButtonSequential: {
+    backgroundColor: '#FF6B35',
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  continueButtonList: {
+    backgroundColor: '#34C759',
+    borderRadius: 12,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  continueButtonIcon: {
+    fontSize: 20,
+  },
+  continueButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  viewDetailsButton: {
+    flex: 1,
+    backgroundColor: '#2A2F4A',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+  viewDetailsButtonSecondary: {
+    backgroundColor: '#2A2F4A',
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+  },
+  viewDetailsButtonText: {
+    color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '600',
   },

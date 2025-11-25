@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { useMotivationHistory } from '@/hooks/useMotivation';
 import { formatDate } from '@/utils/calculations';
 
@@ -14,8 +15,16 @@ const ITEMS_PER_PAGE = 10;
 
 export default function MotivationHistoryScreen() {
   const router = useRouter();
-  const { logs, loading } = useMotivationHistory();
+  const { logs, loading, refresh } = useMotivationHistory();
   const [currentPage, setCurrentPage] = useState(1);
+
+  // Recarregar quando a tela ficar em foco
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+      setCurrentPage(1);
+    }, [refresh])
+  );
 
   const totalPages = Math.ceil(logs.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -148,6 +157,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 20,
+    paddingTop: 60,
   },
   header: {
     marginBottom: 24,

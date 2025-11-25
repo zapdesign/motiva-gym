@@ -4,12 +4,17 @@
     "slug": "MotivaGym",
     "version": "1.0.0",
     "orientation": "portrait",
+    "bundleIdentifier": "com.motivagym.app",
     "icon": "./assets/images/icon.png",
     "scheme": "motivagym",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.motivagym.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -43,6 +48,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "840c9613-da86-4c09-9c89-bea4eb7f9558"
+      }
     }
   }
 }

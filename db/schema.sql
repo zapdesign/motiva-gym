@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS workout_sessions (
   workoutTemplateId INTEGER NOT NULL,
   date TEXT NOT NULL,
   time TEXT,
+  status TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress', 'completed')),
   notes TEXT,
   createdAt TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (workoutTemplateId) REFERENCES workout_templates(id) ON DELETE CASCADE

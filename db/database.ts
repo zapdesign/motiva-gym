@@ -25,6 +25,25 @@ export async function initDatabase(): Promise<SQLite.SQLiteDatabase> {
       }
     }
 
+    // Migração: Adicionar coluna status na tabela workout_sessions
+    try {
+      await db.execAsync(`
+        ALTER TABLE workout_sessions ADD COLUMN status TEXT DEFAULT 'completed';
+      `);
+      console.log('✅ Migration: Added status column to workout_sessions');
+
+      // Atualizar sessões existentes (antigas) para 'completed'
+      // Novas sessões virão com 'in_progress' através do INSERT
+      await db.execAsync(`
+        UPDATE workout_sessions SET status = 'completed' WHERE status IS NULL;
+      `);
+      console.log('✅ Migration: Updated existing sessions to completed');
+    } catch (error: any) {
+      if (!error.message.includes('duplicate column')) {
+        console.error('Migration error:', error);
+      }
+    }
+
     // Criar tabelas
     await db.execAsync(`
       -- Tabela de Motivação (separada do treino)
@@ -73,6 +92,7 @@ export async function initDatabase(): Promise<SQLite.SQLiteDatabase> {
         workoutTemplateId INTEGER NOT NULL,
         date TEXT NOT NULL,
         time TEXT,
+        status TEXT NOT NULL DEFAULT 'in_progress' CHECK(status IN ('in_progress', 'completed')),
         notes TEXT,
         createdAt TEXT NOT NULL DEFAULT (datetime('now')),
         FOREIGN KEY (workoutTemplateId) REFERENCES workout_templates(id) ON DELETE CASCADE

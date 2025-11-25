@@ -35,14 +35,10 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+      <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Adicionar Exercício' }} />
-        <Stack.Screen name="workout/select-template" options={{ headerShown: false }} />
-        <Stack.Screen name="workout/select-mode" options={{ headerShown: false }} />
-        <Stack.Screen name="workout/sequential" options={{ headerShown: false }} />
-        <Stack.Screen name="workout/list" options={{ headerShown: false }} />
-        <Stack.Screen name="workout/already-trained" options={{ headerShown: false }} />
+        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Adicionar Exercício', headerShown: true }} />
+        <Stack.Screen name="workout" options={{ headerShown: false }} />
         <Stack.Screen name="workouts/template/[id]" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />

@@ -45,6 +45,7 @@ export interface WorkoutSession {
   workoutTemplateId: number;
   date: string;
   time?: string;
+  status?: 'in_progress' | 'completed';
   notes?: string;
   createdAt?: string;
 }
